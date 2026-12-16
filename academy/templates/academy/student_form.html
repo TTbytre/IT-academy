@@ -1,0 +1,47 @@
+{% extends "academy/base.html" %}
+{% block title %}Изменить ученика — IT-Академия{% endblock %}
+
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="mb-3">
+        <a href="{% url 'course_detail' course.pk %}" class="btn btn-outline-secondary btn-sm">← Назад к курсу «{{ course.title }}»</a>
+      </div>
+
+      <div class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+          <h1 class="h5 fw-bold mb-0">Изменить данные ученика</h1>
+        </div>
+        <div class="card-body p-4">
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger py-2 small">
+              {{ form.non_field_errors }}
+            </div>
+          {% endif %}
+
+          <form method="post" novalidate>
+            {% csrf_token %}
+            {% for field in form %}
+              <div class="mb-3">
+                <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                  <div class="text-danger small mt-1">
+                    {% for error in field.errors %}
+                      <div>{{ error }}</div>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+            {% endfor %}
+
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-success fw-semibold">Сохранить</button>
+              <a href="{% url 'course_detail' course.pk %}" class="btn btn-outline-secondary">Отмена</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

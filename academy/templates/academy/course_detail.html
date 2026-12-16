@@ -1,0 +1,108 @@
+{% extends "academy/base.html" %}
+{% block title %}{{ course.title }} — IT-Академия{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <a href="{% url 'course_list' %}" class="btn btn-outline-secondary btn-sm">← Назад к курсам</a>
+    {% if user.is_authenticated and user.is_staff %}
+      <div class="d-flex gap-2">
+        <a href="{% url 'course_edit' course.pk %}" class="btn btn-outline-primary btn-sm">Изменить курс</a>
+        <a href="{% url 'course_delete' course.pk %}" class="btn btn-outline-danger btn-sm">Удалить курс</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Карточка курса -->
+  <div class="card shadow-sm mb-4 overflow-hidden">
+    <div class="row g-0">
+      {% if course.image %}
+        <div class="col-md-4">
+          <img src="{{ course.image.url }}" class="img-fluid h-100 w-100" alt="{{ course.title }}" style="min-height: 220px; object-fit: cover;">
+        </div>
+      {% endif %}
+      <div class="{% if course.image %}col-md-8{% else %}col-12{% endif %}">
+        <div class="card-body p-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+            <h1 class="h3 fw-bold mb-0">{{ course.title }}</h1>
+            <div class="d-flex gap-2">
+              <span class="badge bg-primary rounded-pill px-3 py-2">{{ course.duration_weeks }} нед.</span>
+              <span class="badge bg-secondary rounded-pill px-3 py-2">Учеников: {{ course.student_set.count }}</span>
+            </div>
+          </div>
+          <p class="text-muted mb-0" style="white-space: pre-line;">{{ course.description|default:"Описание курса пока не добавлено." }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Список учеников и форма добавления -->
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-white py-3">
+          <h2 class="h5 fw-bold mb-0">Список учеников ({{ course.student_set.count }})</h2>
+        </div>
+        <div class="card-body p-0">
+          {% if course.student_set.all %}
+            <ul class="list-group list-group-flush">
+              {% for student in course.student_set.all %}
+                <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 px-4 py-3">
+                  <div>
+                    <div class="fw-semibold">{{ forloop.counter }}. {{ student.full_name }}</div>
+                    <div class="text-muted small">{{ student.email }}</div>
+                  </div>
+                  {% if user.is_authenticated and user.is_staff %}
+                    <div class="d-flex gap-2">
+                      <a href="{% url 'student_edit' student.pk %}" class="btn btn-outline-primary btn-sm">Изменить</a>
+                      <form method="post" action="{% url 'student_delete' student.pk %}" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Удалить</button>
+                      </form>
+                    </div>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <div class="p-4 text-muted">На этот курс пока никто не записан.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if user.is_authenticated and user.is_staff %}
+      <div class="col-lg-5">
+        <div class="card shadow-sm">
+          <div class="card-header bg-white py-3">
+            <h2 class="h5 fw-bold mb-0">Записать ученика</h2>
+          </div>
+          <div class="card-body p-4">
+            {% if student_form.non_field_errors %}
+              <div class="alert alert-danger py-2 small">
+                {{ student_form.non_field_errors }}
+              </div>
+            {% endif %}
+
+            <form method="post" action="{% url 'student_add' course.pk %}" novalidate>
+              {% csrf_token %}
+              {% for field in student_form %}
+                <div class="mb-3">
+                  <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
+                  {{ field }}
+                  {% if field.errors %}
+                    <div class="text-danger small mt-1">
+                      {% for error in field.errors %}
+                        <div>{{ error }}</div>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </div>
+              {% endfor %}
+              <button type="submit" class="btn btn-success w-100 fw-semibold">Записать ученика</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

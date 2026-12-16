@@ -1,0 +1,55 @@
+{% extends "academy/base.html" %}
+{% block title %}403 — Доступ ограничен | IT-Академия{% endblock %}
+
+{% block content %}
+  <div class="row justify-content-center align-items-center py-5">
+    <div class="col-md-8 col-lg-6">
+      <div class="card border-0 shadow-lg rounded-4 overflow-hidden text-center">
+        <div class="py-5 px-4 text-white" style="background: linear-gradient(135deg, #450a0a 0%, #dc2626 100%);">
+          <div class="display-1 fw-bold lh-1 mb-2">403</div>
+          <span class="badge bg-white bg-opacity-25 text-white px-3 py-2 rounded-pill">
+            Доступ только для администратора
+          </span>
+        </div>
+
+        <div class="card-body p-4 p-md-5 bg-white">
+          <h1 class="h4 fw-bold mb-2">Недостаточно прав для этого действия</h1>
+          <p class="text-muted mb-4">
+            Этот раздел доступен только сотрудникам и администраторам академии.
+            Возвращаем на главную через <strong id="countdown403">5</strong> сек.
+          </p>
+
+          <div class="d-flex flex-wrap justify-content-center gap-2">
+            <a href="{% url 'course_list' %}" class="btn btn-danger btn-lg px-4 fw-semibold">
+              Вернуться на главную
+            </a>
+            {% if not user.is_authenticated %}
+              <a href="{% url 'login' %}" class="btn btn-outline-primary btn-lg px-3">
+                Войти
+              </a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      let seconds = 5;
+      const countdownEl = document.getElementById("countdown403");
+      const homeUrl = "{% url 'course_list' %}";
+
+      const timer = setInterval(() => {
+        seconds -= 1;
+        if (countdownEl) {
+          countdownEl.textContent = Math.max(seconds, 0);
+        }
+        if (seconds <= 0) {
+          clearInterval(timer);
+          window.location.href = homeUrl;
+        }
+      }, 1000);
+    })();
+  </script>
+{% endblock %}

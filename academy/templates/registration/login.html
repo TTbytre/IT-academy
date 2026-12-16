@@ -1,0 +1,22 @@
+{% extends "academy/base.html" %}
+{% block title %}Вход — IT-Академия{% endblock %}
+
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-md-5">
+      <div class="card shadow-sm">
+        <div class="card-body p-4">
+          <h1 class="h4 fw-bold mb-3">Вход в аккаунт</h1>
+          <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="btn btn-primary w-100 fw-semibold">Войти</button>
+          </form>
+          <div class="text-center mt-3 small text-muted">
+            Нет аккаунта? <a href="{% url 'register' %}">Зарегистрироваться</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
