@@ -49,14 +49,3 @@ class RegisterForm(UserCreationForm):
                     "class": "form-control",
                     "placeholder": "Введите пароль",
                 })
-
-class CourseForm(forms.ModelForm):
-    class Meta:
-        model = Course
-        fields = ["title", "description", "duration_weeks", "image"]
-        widgets = {
-            "title": forms.TextInput(attrs={"class": "form-control", "placeholder": "Например: Python и Django"}),
-            "description": forms.Textarea(attrs={"class": "form-control", "rows": 4, "placeholder": "Краткое описание курса"}),
-            "duration_weeks": forms.NumberInput(attrs={"class": "form-control", "min": 1}),
-            "image": forms.ClearableFileInput(attrs={"class": "form-control"}),
-        }

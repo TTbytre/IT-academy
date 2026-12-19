@@ -1,22 +1,87 @@
 {% extends "academy/base.html" %}
 {% block title %}403 — Доступ ограничен | IT-Академия{% endblock %}
 
+{% block extra_head %}
+<style>
+  .error-403-header {
+    background: radial-gradient(circle at top right, #ef4444 0%, #991b1b 48%, #450a0a 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .error-403-header::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+    background-size: 20px 20px;
+    pointer-events: none;
+  }
+  html.ny-theme .error-403-header {
+    background: radial-gradient(circle at top right, #dc2626 0%, #450a0a 55%, #064e3b 100%);
+  }
+  .error-403-icon {
+    width: 64px;
+    height: 64px;
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(6px);
+    animation: pulse-soft 2.4s infinite ease-in-out;
+  }
+  @keyframes pulse-soft {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+  .redirect-progress-bar {
+    transition: width 1s linear;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .error-403-icon { animation: none; }
+    .redirect-progress-bar { transition: none; }
+  }
+</style>
+{% endblock %}
+
 {% block content %}
-  <div class="row justify-content-center align-items-center py-5">
+  <div class="row justify-content-center align-items-center py-4 py-md-5">
     <div class="col-md-8 col-lg-6">
       <div class="card border-0 shadow-lg rounded-4 overflow-hidden text-center">
-        <div class="py-5 px-4 text-white" style="background: linear-gradient(135deg, #450a0a 0%, #dc2626 100%);">
-          <div class="display-1 fw-bold lh-1 mb-2">403</div>
-          <span class="badge bg-white bg-opacity-25 text-white px-3 py-2 rounded-pill">
-            Доступ только для администратора
-          </span>
+        <div class="error-403-header py-5 px-4 text-white">
+          <div class="position-relative" style="z-index: 1;">
+            <div class="error-403-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3 border border-white border-opacity-25">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </div>
+            <div class="display-1 fw-bold lh-1 mb-2">403</div>
+            <span class="badge bg-white bg-opacity-25 text-white px-3 py-2 rounded-pill border border-white border-opacity-25">
+              Доступ только для администратора
+            </span>
+          </div>
         </div>
 
-        <div class="card-body p-4 p-md-5 bg-white">
+        <div class="progress rounded-0" style="height: 4px;" aria-hidden="true">
+          <div
+            id="redirectProgress403"
+            class="progress-bar bg-danger redirect-progress-bar"
+            role="progressbar"
+            style="width: 100%;"
+          ></div>
+        </div>
+
+        <div class="card-body p-4 p-md-5">
           <h1 class="h4 fw-bold mb-2">Недостаточно прав для этого действия</h1>
-          <p class="text-muted mb-4">
+          <p class="text-muted mb-3">
             Этот раздел доступен только сотрудникам и администраторам академии.
-            Возвращаем на главную через <strong id="countdown403">5</strong> сек.
+            {% if user.is_authenticated %}
+              Вы вошли как <span class="fw-semibold">{{ user.username }}</span>.
+            {% endif %}
+          </p>
+
+          <p id="redirectStatus403" class="small text-secondary mb-4" aria-live="polite">
+            Возвращаем на главную через <strong id="countdown403" class="text-danger">5</strong> сек.
+            <button type="button" id="cancelRedirect403" class="btn btn-link btn-sm p-0 ms-1 align-baseline text-decoration-none">
+              Остановить
+            </button>
           </p>
 
           <div class="d-flex flex-wrap justify-content-center gap-2">
@@ -24,32 +89,59 @@
               Вернуться на главную
             </a>
             {% if not user.is_authenticated %}
-              <a href="{% url 'login' %}" class="btn btn-outline-primary btn-lg px-3">
+              <a href="{% url 'login' %}" class="btn btn-outline-primary btn-lg px-4">
                 Войти
               </a>
+            {% else %}
+              <button type="button" onclick="history.back()" class="btn btn-outline-secondary btn-lg px-4">
+                Назад
+              </button>
             {% endif %}
           </div>
         </div>
       </div>
     </div>
   </div>
+{% endblock %}
 
+{% block extra_scripts %}
   <script>
     (function () {
-      let seconds = 5;
+      const TOTAL_SECONDS = 5;
+      let seconds = TOTAL_SECONDS;
+      let stopped = false;
+
       const countdownEl = document.getElementById("countdown403");
+      const progressEl = document.getElementById("redirectProgress403");
+      const statusEl = document.getElementById("redirectStatus403");
+      const cancelBtn = document.getElementById("cancelRedirect403");
       const homeUrl = "{% url 'course_list' %}";
 
+      function syncUI() {
+        const clamped = Math.max(seconds, 0);
+        if (countdownEl) countdownEl.textContent = clamped;
+        if (progressEl) progressEl.style.width = `${(clamped / TOTAL_SECONDS) * 100}%`;
+      }
+
       const timer = setInterval(() => {
+        if (stopped) return;
         seconds -= 1;
-        if (countdownEl) {
-          countdownEl.textContent = Math.max(seconds, 0);
-        }
+        syncUI();
+
         if (seconds <= 0) {
           clearInterval(timer);
-          window.location.href = homeUrl;
+          window.location.replace(homeUrl);
         }
       }, 1000);
+
+      if (cancelBtn) {
+        cancelBtn.addEventListener("click", () => {
+          stopped = true;
+          clearInterval(timer);
+          if (progressEl) progressEl.style.width = "0%";
+          if (statusEl) statusEl.textContent = "Автоматический переход отменён.";
+        });
+      }
     })();
   </script>
 {% endblock %}

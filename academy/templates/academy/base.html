@@ -1,38 +1,187 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}IT-Академия{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <style>
-    body {
-      background-color: #f5f7fb;
+    :root {
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: rgba(15, 23, 42, 0.1);
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #3b82f6;
+      --hero: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
     }
+
+    html[data-bs-theme="dark"] {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #172033;
+      --border: rgba(148, 163, 184, 0.14);
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #60a5fa;
+      --hero: linear-gradient(135deg, #131c31 0%, #0f172a 65%, #162238 100%);
+    }
+
+    /* Тонкий новогодний акцент без визуального шума */
+    html.ny-theme {
+      --hero: linear-gradient(135deg, #1b2a26 0%, #0f172a 58%, #2a181c 100%);
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .navbar-academy {
+      background: rgba(9, 13, 22, 0.86);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .navbar-academy .nav-link {
+      border-radius: 8px;
+      padding: 0.42rem 0.75rem;
+      font-size: 0.92rem;
+    }
+
+    .navbar-academy .nav-link.active {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
     .hero-box {
-      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-      color: #ffffff;
-      border-radius: 14px;
+      background: var(--hero);
+      color: #fff;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    html.ny-theme .hero-box {
+      border-color: rgba(251, 191, 36, 0.22);
+    }
+
+    .card, .card-header, .list-group-item {
+      background: var(--surface) !important;
+      border-color: var(--border) !important;
+    }
+
+    .form-control, .form-select {
+      background: var(--surface-2);
+      border-color: var(--border);
+      border-radius: 10px;
+    }
+
+    .btn { border-radius: 10px; }
+
+    /* Спокойная гирлянда */
+    .ny-garland {
+      display: none;
+      justify-content: space-between;
+      padding: 0 18px 8px;
+      background: rgba(9, 13, 22, 0.92);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    html.ny-theme .ny-garland { display: flex; }
+
+    .ny-bulb {
+      width: 7px;
+      height: 10px;
+      border-radius: 999px;
+      margin-top: 4px;
+      opacity: 0.75;
+      animation: ny-soft 2.6s ease-in-out infinite alternate;
+    }
+    .ny-bulb:nth-child(3n+1) { background: #f87171; }
+    .ny-bulb:nth-child(3n+2) { background: #fbbf24; animation-delay: 0.6s; }
+    .ny-bulb:nth-child(3n+3) { background: #34d399; animation-delay: 1.2s; }
+
+    @keyframes ny-soft {
+      from { opacity: 0.35; }
+      to { opacity: 0.95; }
+    }
+
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      display: none;
+    }
+    html.ny-theme.ny-snow #snowCanvas { display: block; }
+
+    main.academy-main { flex: 1 0 auto; position: relative; z-index: 2; }
+    .academy-footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      position: relative;
+      z-index: 2;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ny-bulb { animation: none; }
+      #snowCanvas { display: none !important; }
     }
   </style>
+
+  <script>
+    (function () {
+      const mode = localStorage.getItem("academy_theme_mode") || "dark";
+      const ny = localStorage.getItem("academy_ny") === "true";
+      const snow = localStorage.getItem("academy_snow") === "true";
+
+      const effective = mode === "auto"
+        ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+        : mode;
+
+      document.documentElement.setAttribute("data-bs-theme", effective);
+      if (ny) document.documentElement.classList.add("ny-theme");
+      if (ny && snow) document.documentElement.classList.add("ny-snow");
+    })();
+  </script>
+  {% block extra_head %}{% endblock %}
 </head>
 <body>
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm mb-4">
-    <div class="container">
-      <a class="navbar-brand fw-bold" href="{% url 'course_list' %}">IT-Академия</a>
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Меню">
+  {% with current_url=request.resolver_match.url_name %}
+  <nav class="navbar navbar-expand-lg navbar-dark navbar-academy sticky-top">
+    <div class="container">
+      <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="{% url 'course_list' %}">
+        <span class="badge text-bg-primary rounded-2">IT</span>
+        <span>IT-Академия</span>
+        <span class="ny-badge badge rounded-pill text-bg-warning text-dark d-none" style="font-size: 0.7rem;">NY</span>
+      </a>
+
+      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-label="Меню">
         <span class="navbar-toggler-icon"></span>
       </button>
 
       <div class="collapse navbar-collapse" id="mainNavbar">
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <ul class="navbar-nav me-auto gap-lg-1">
           <li class="nav-item">
-            <a class="nav-link" href="{% url 'course_list' %}">Курсы</a>
+            <a class="nav-link {% if current_url == 'course_list' %}active{% endif %}" href="{% url 'course_list' %}">Курсы</a>
           </li>
           {% if user.is_authenticated and user.is_staff %}
             <li class="nav-item">
-              <a class="nav-link" href="{% url 'course_create' %}">+ Добавить курс</a>
+              <a class="nav-link {% if current_url == 'course_create' %}active{% endif %}" href="{% url 'course_create' %}">Новый курс</a>
             </li>
             <li class="nav-item">
               <a class="nav-link" href="{% url 'admin:index' %}">Админка</a>
@@ -41,16 +190,27 @@
         </ul>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
+          <div class="dropdown">
+            <button class="btn btn-outline-secondary btn-sm dropdown-toggle text-light border-secondary-subtle" type="button" data-bs-toggle="dropdown">
+              Вид
+            </button>
+            <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 190px;">
+              <button type="button" id="themeToggleBtn" class="dropdown-item rounded-2 small">Тема: Тёмная</button>
+              <button type="button" id="nyToggleBtn" class="dropdown-item rounded-2 small">Новогодний режим</button>
+              <button type="button" id="snowToggleBtn" class="dropdown-item rounded-2 small">Снегопад</button>
+            </div>
+          </div>
+
           {% if user.is_authenticated %}
-            <span class="navbar-text text-light small">
-              {{ user.username }}{% if user.is_staff %} <span class="badge bg-warning text-dark ms-1">Админ</span>{% endif %}
+            <span class="navbar-text small text-secondary">
+              {{ user.username }}{% if user.is_staff %} · staff{% endif %}
             </span>
-            <form method="post" action="{% url 'logout' %}" class="d-inline m-0">
+            <form method="post" action="{% url 'logout' %}" class="m-0">
               {% csrf_token %}
-              <button type="submit" class="btn btn-outline-light btn-sm">Выйти</button>
+              <button type="submit" class="btn btn-outline-secondary btn-sm text-light border-secondary-subtle">Выйти</button>
             </form>
           {% else %}
-            <a href="{% url 'login' %}" class="btn btn-outline-light btn-sm">Войти</a>
+            <a href="{% url 'login' %}" class="btn btn-outline-secondary btn-sm text-light border-secondary-subtle">Войти</a>
             <a href="{% url 'register' %}" class="btn btn-primary btn-sm">Регистрация</a>
           {% endif %}
         </div>
@@ -58,15 +218,19 @@
     </div>
   </nav>
 
-  <main class="container pb-5">
+  <div class="ny-garland mb-4" aria-hidden="true">
+    <span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span>
+    <span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span>
+    <span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span>
+    <span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span>
+  </div>
+  {% endwith %}
+
+  <main class="container academy-main py-4">
     {% if messages %}
       <div class="mb-3">
         {% for message in messages %}
-          {% if message.tags == "error" %}
-            <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
-          {% else %}
-            <div class="alert alert-{{ message.tags|default:'success' }} alert-dismissible fade show shadow-sm" role="alert">
-          {% endif %}
+          <div class="alert alert-{% if message.tags == 'error' or 'danger' in message.tags %}danger{% elif 'warning' in message.tags %}warning{% elif 'info' in message.tags %}info{% else %}success{% endif %} alert-dismissible fade show border-0" role="alert">
             {{ message }}
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>
           </div>
@@ -77,6 +241,113 @@
     {% block content %}{% endblock %}
   </main>
 
+  <footer class="academy-footer py-3 mt-auto">
+    <div class="container d-flex flex-wrap justify-content-between small text-muted">
+      <span>IT-Академия</span>
+      <a href="{% url 'course_list' %}" class="text-decoration-none text-muted">Курсы</a>
+    </div>
+  </footer>
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtn = document.getElementById("themeToggleBtn");
+      const nyBtn = document.getElementById("nyToggleBtn");
+      const snowBtn = document.getElementById("snowToggleBtn");
+      const nyBadge = document.querySelector(".ny-badge");
+      const canvas = document.getElementById("snowCanvas");
+      const modes = ["dark", "light", "auto"];
+      const labels = { dark: "Тёмная", light: "Светлая", auto: "Авто" };
+
+      function sync() {
+        const mode = localStorage.getItem("academy_theme_mode") || "dark";
+        const effective = mode === "auto"
+          ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+          : mode;
+        const isNy = root.classList.contains("ny-theme");
+        const isSnow = root.classList.contains("ny-snow");
+
+        root.setAttribute("data-bs-theme", effective);
+        if (themeBtn) themeBtn.textContent = `Тема: ${labels[mode]}`;
+        if (nyBtn) nyBtn.textContent = `${isNy ? "✓ " : ""}Новогодний режим`;
+        if (snowBtn) {
+          snowBtn.textContent = `${isNy && isSnow ? "✓ " : ""}Снегопад`;
+          snowBtn.classList.toggle("disabled", !isNy);
+        }
+        if (nyBadge) nyBadge.classList.toggle("d-none", !isNy);
+      }
+
+      themeBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const cur = localStorage.getItem("academy_theme_mode") || "dark";
+        localStorage.setItem("academy_theme_mode", modes[(modes.indexOf(cur) + 1) % modes.length]);
+        sync();
+      });
+
+      nyBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const next = !root.classList.contains("ny-theme");
+        root.classList.toggle("ny-theme", next);
+        if (!next) root.classList.remove("ny-snow");
+        localStorage.setItem("academy_ny", String(next));
+        sync();
+      });
+
+      snowBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!root.classList.contains("ny-theme")) return;
+        const next = !root.classList.contains("ny-snow");
+        root.classList.toggle("ny-snow", next);
+        localStorage.setItem("academy_snow", String(next));
+        sync();
+      });
+
+      sync();
+
+      if (canvas && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const ctx = canvas.getContext("2d");
+        let w = 0, h = 0, flakes = [];
+
+        function resize() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          w = window.innerWidth;
+          h = window.innerHeight;
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          flakes = Array.from({ length: Math.min(55, Math.floor(w / 28)) }, () => ({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: 1 + Math.random() * 1.8,
+            vy: 0.45 + Math.random() * 0.9,
+            vx: (Math.random() - 0.5) * 0.35,
+            a: 0.2 + Math.random() * 0.35
+          }));
+        }
+
+        function tick() {
+          ctx.clearRect(0, 0, w, h);
+          if (root.classList.contains("ny-theme") && root.classList.contains("ny-snow")) {
+            for (const f of flakes) {
+              f.y += f.vy;
+              f.x += f.vx;
+              if (f.y > h) { f.y = -4; f.x = Math.random() * w; }
+              ctx.beginPath();
+              ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+              ctx.fillStyle = `rgba(255,255,255,${f.a})`;
+              ctx.fill();
+            }
+          }
+          requestAnimationFrame(tick);
+        }
+
+        resize();
+        window.addEventListener("resize", resize);
+        requestAnimationFrame(tick);
+      }
+    })();
+  </script>
+  {% block extra_scripts %}{% endblock %}
 </body>
 </html>

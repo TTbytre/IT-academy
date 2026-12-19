@@ -1,23 +1,18 @@
-from functools import wraps
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db.models import Count, Q
+from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
+
 from .forms import CourseForm, RegisterForm, StudentForm
 from .models import Course, Student
 
 
-def staff_required(view_func):
-    @login_required
-    @wraps(view_func)
-    def _wrapped(request, *args, **kwargs):
-        if not (request.user.is_staff or request.user.is_superuser):
-            raise PermissionDenied("Только администратор может выполнять это действие.")
-        return view_func(request, *args, **kwargs)
-    return _wrapped
+def _check_staff(user):
+    if not (user.is_authenticated and (user.is_staff or user.is_superuser)):
+        raise PermissionDenied("Только администратор может выполнять это действие.")
 
 
 def register(request):
@@ -39,13 +34,7 @@ def register(request):
 
 
 def course_list(request):
-    query = request.GET.get("q", "").strip()
     courses_qs = Course.objects.annotate(students_count=Count("student")).order_by("-created_at")
-
-    if query:
-        courses_qs = courses_qs.filter(
-            Q(title__icontains=query) | Q(description__icontains=query)
-        )
 
     paginator = Paginator(courses_qs, 2)
     page_number = request.GET.get("page")
@@ -54,7 +43,6 @@ def course_list(request):
     context = {
         "courses": page_obj,
         "page_obj": page_obj,
-        "query": query,
         "total_courses": Course.objects.count(),
         "total_students": Student.objects.count(),
     }
@@ -74,8 +62,9 @@ def course_detail(request, pk):
     )
 
 
-@staff_required
+@login_required
 def course_create(request):
+    _check_staff(request.user)
     if request.method == "POST":
         form = CourseForm(request.POST, request.FILES)
         if form.is_valid():
@@ -89,8 +78,9 @@ def course_create(request):
     return render(request, "academy/course_form.html", {"form": form, "title": "Добавить курс"})
 
 
-@staff_required
+@login_required
 def course_edit(request, pk):
+    _check_staff(request.user)
     course = get_object_or_404(Course, pk=pk)
     if request.method == "POST":
         form = CourseForm(request.POST, request.FILES, instance=course)
@@ -105,8 +95,9 @@ def course_edit(request, pk):
     return render(request, "academy/course_form.html", {"form": form, "title": "Изменить курс"})
 
 
-@staff_required
+@login_required
 def course_delete(request, pk):
+    _check_staff(request.user)
     course = get_object_or_404(Course, pk=pk)
     if request.method == "POST":
         title = course.title
@@ -117,8 +108,9 @@ def course_delete(request, pk):
     return render(request, "academy/course_confirm_delete.html", {"course": course})
 
 
-@staff_required
+@login_required
 def student_add(request, pk):
+    _check_staff(request.user)
     course = get_object_or_404(Course, pk=pk)
     if request.method == "POST":
         form = StudentForm(request.POST)
@@ -142,9 +134,10 @@ def student_add(request, pk):
     return redirect("course_detail", pk=course.pk)
 
 
-@staff_required
-def student_edit(request, student_pk):
-    student = get_object_or_404(Student, pk=student_pk)
+@login_required
+def student_edit(request, pk):
+    _check_staff(request.user)
+    student = get_object_or_404(Student, pk=pk)
     if request.method == "POST":
         form = StudentForm(request.POST, instance=student)
         if form.is_valid():
@@ -166,9 +159,10 @@ def student_edit(request, student_pk):
     )
 
 
-@staff_required
-def student_delete(request, student_pk):
-    student = get_object_or_404(Student, pk=student_pk)
+@login_required
+def student_delete(request, pk):
+    _check_staff(request.user)
+    student = get_object_or_404(Student, pk=pk)
     course_pk = student.course.pk
     if request.method == "POST":
         name = student.full_name

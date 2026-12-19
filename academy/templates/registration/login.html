@@ -2,21 +2,103 @@
 {% block title %}Вход — IT-Академия{% endblock %}
 
 {% block content %}
-  <div class="row justify-content-center">
-    <div class="col-md-5">
-      <div class="card shadow-sm">
+  <div class="row justify-content-center align-items-center py-3 py-md-4">
+    <div class="col-md-6 col-lg-5">
+      <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+          <div>
+            <h1 class="h4 fw-bold mb-0">Вход в аккаунт</h1>
+            <div class="text-muted small">IT-Академия</div>
+          </div>
+          <a href="{% url 'course_list' %}" class="btn-close" aria-label="Закрыть"></a>
+        </div>
+
         <div class="card-body p-4">
-          <h1 class="h4 fw-bold mb-3">Вход в аккаунт</h1>
-          <form method="post">
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger small" role="alert">
+              {% for error in form.non_field_errors %}
+                <div>{{ error }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <form method="post" novalidate id="loginForm">
             {% csrf_token %}
-            {{ form.as_p }}
-            <button type="submit" class="btn btn-primary w-100 fw-semibold">Войти</button>
+
+            {% if next %}
+              <input type="hidden" name="next" value="{{ next }}">
+            {% endif %}
+
+            {% for field in form %}
+              <div class="mb-3">
+                {% if field.field.widget.input_type == "checkbox" %}
+                  <div class="form-check">
+                    {{ field }}
+                    <label for="{{ field.id_for_label }}" class="form-check-label fw-semibold">
+                      {{ field.label }}
+                    </label>
+                  </div>
+                {% else %}
+                  <label for="{{ field.id_for_label }}" class="form-label fw-semibold">
+                    {{ field.label }}
+                    {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+                  </label>
+                  {{ field }}
+                {% endif %}
+
+                {% if field.help_text %}
+                  <div class="form-text">{{ field.help_text|safe }}</div>
+                {% endif %}
+
+                {% if field.errors %}
+                  <div class="invalid-feedback d-block">
+                    {% for error in field.errors %}
+                      <div>{{ error }}</div>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+            {% endfor %}
+
+            <button type="submit" class="btn btn-primary w-100 fw-semibold py-2" id="loginSubmitBtn">
+              Войти
+            </button>
           </form>
-          <div class="text-center mt-3 small text-muted">
-            Нет аккаунта? <a href="{% url 'register' %}">Зарегистрироваться</a>
+
+          <div class="text-center mt-4 pt-3 border-top small text-muted">
+            Нет аккаунта?
+            <a href="{% url 'register' %}" class="fw-semibold text-decoration-none">Зарегистрироваться</a>
           </div>
         </div>
       </div>
     </div>
   </div>
+{% endblock %}
+
+{% block extra_scripts %}
+  <script>
+    (function () {
+      const form = document.getElementById("loginForm");
+      const submitBtn = document.getElementById("loginSubmitBtn");
+      if (!form) return;
+
+      form.querySelectorAll("input, select, textarea").forEach((el) => {
+        if (el.type === "hidden") return;
+        if (el.type === "checkbox" || el.type === "radio") {
+          el.classList.add("form-check-input");
+        } else if (el.tagName === "SELECT") {
+          el.classList.add("form-select");
+        } else {
+          el.classList.add("form-control");
+        }
+      });
+
+      form.addEventListener("submit", () => {
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = "Входим...";
+        }
+      });
+    })();
+  </script>
 {% endblock %}

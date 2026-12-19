@@ -2,61 +2,134 @@
 {% block title %}404 — Страница не найдена | IT-Академия{% endblock %}
 
 {% block content %}
-  <div class="row justify-content-center align-items-center py-5">
-    <div class="col-md-8 col-lg-6">
-      <div class="card border-0 shadow-lg rounded-4 overflow-hidden text-center">
-        <div class="py-5 px-4 text-white" style="background: linear-gradient(135deg, #0f172a 0%, #2563eb 100%);">
+<style>
+  .error-404-header {
+    background: radial-gradient(circle at top right, #3b82f6 0%, #1d4ed8 45%, #0f172a 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .error-404-header::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+    background-size: 20px 20px;
+    pointer-events: none;
+  }
+  .error-404-icon {
+    width: 64px;
+    height: 64px;
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(6px);
+    animation: float-soft 2.8s infinite ease-in-out;
+  }
+  @keyframes float-soft {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+  .redirect-progress-bar {
+    transition: width 1s linear;
+  }
+</style>
+
+<div class="row justify-content-center align-items-center py-5">
+  <div class="col-md-8 col-lg-6">
+    <div class="card border-0 shadow-lg rounded-4 overflow-hidden text-center">
+      <!-- Верхний блок -->
+      <div class="error-404-header py-5 px-4 text-white">
+        <div class="position-relative" style="z-index: 1;">
+          <div class="error-404-icon rounded-circle d-inline-flex align-items-center justify-content-center mb-3 border border-white border-opacity-25">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
           <div class="display-1 fw-bold lh-1 mb-2">404</div>
-          <span class="badge bg-white bg-opacity-25 text-white px-3 py-2 rounded-pill">
+          <span class="badge bg-white bg-opacity-25 text-white px-3 py-2 rounded-pill fw-medium border border-white border-opacity-25">
             Маршрут не найден
           </span>
         </div>
+      </div>
 
-        <div class="card-body p-4 p-md-5 bg-white">
-          <h1 class="h4 fw-bold mb-2">Такой страницы в IT-Академии нет</h1>
-          <p class="text-muted mb-4">
-            Возможно, ссылка устарела или в адресе есть опечатка.
-            Возвращаем на главную через <strong id="countdown">5</strong> сек.
-          </p>
+      <!-- Прогресс-бар автоперехода -->
+      <div class="progress rounded-0" style="height: 4px;" aria-hidden="true">
+        <div
+          id="redirectProgress404"
+          class="progress-bar bg-primary redirect-progress-bar"
+          role="progressbar"
+          style="width: 100%;"
+        ></div>
+      </div>
 
-          <div class="d-flex flex-wrap justify-content-center gap-2">
-            <a href="{% url 'course_list' %}" class="btn btn-primary btn-lg px-4 fw-semibold">
-              Вернуться на главную
-            </a>
-            <button type="button" id="cancelRedirect" class="btn btn-outline-secondary btn-lg px-3">
-              Остаться
-            </button>
-          </div>
+      <!-- Основной контент -->
+      <div class="card-body p-4 p-md-5 bg-white">
+        <h1 class="h4 fw-bold mb-2 text-dark">Такой страницы в IT-Академии нет</h1>
+        <p class="text-muted mb-3">
+          Возможно, ссылка устарела, раздел перенесли или в адресе есть опечатка.
+        </p>
+
+        <p id="redirectStatus404" class="small text-secondary mb-4" aria-live="polite">
+          Возвращаем на главную через <strong id="countdown404" class="text-primary">5</strong> сек.
+        </p>
+
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+          <a href="{% url 'course_list' %}" class="btn btn-primary btn-lg px-4 fw-semibold">
+            Вернуться на главную
+          </a>
+          <button type="button" onclick="history.back()" class="btn btn-outline-secondary btn-lg px-3">
+            Назад
+          </button>
+          <button type="button" id="cancelRedirect404" class="btn btn-outline-dark btn-lg px-3">
+            Остаться
+          </button>
         </div>
       </div>
     </div>
   </div>
+</div>
 
-  <script>
-    (function () {
-      let seconds = 5;
-      const countdownEl = document.getElementById("countdown");
-      const cancelBtn = document.getElementById("cancelRedirect");
-      const homeUrl = "{% url 'course_list' %}";
+<script>
+  (function () {
+    const TOTAL_SECONDS = 5;
+    let seconds = TOTAL_SECONDS;
+    let stopped = false;
 
-      const timer = setInterval(() => {
-        seconds -= 1;
-        if (countdownEl) {
-          countdownEl.textContent = Math.max(seconds, 0);
-        }
-        if (seconds <= 0) {
-          clearInterval(timer);
-          window.location.href = homeUrl;
-        }
-      }, 1000);
+    const countdownEl = document.getElementById("countdown404");
+    const progressEl = document.getElementById("redirectProgress404");
+    const statusEl = document.getElementById("redirectStatus404");
+    const cancelBtn = document.getElementById("cancelRedirect404");
+    const homeUrl = "{% url 'course_list' %}";
 
-      if (cancelBtn) {
-        cancelBtn.addEventListener("click", () => {
-          clearInterval(timer);
-          cancelBtn.textContent = "Автопереход отменён";
-          cancelBtn.disabled = true;
-        });
+    function syncUI() {
+      if (countdownEl) {
+        countdownEl.textContent = Math.max(seconds, 0);
       }
-    })();
-  </script>
+      if (progressEl) {
+        progressEl.style.width = `${(Math.max(seconds, 0) / TOTAL_SECONDS) * 100}%`;
+      }
+    }
+
+    const timer = setInterval(() => {
+      if (stopped) return;
+      seconds -= 1;
+      syncUI();
+
+      if (seconds <= 0) {
+        clearInterval(timer);
+        window.location.replace(homeUrl);
+      }
+    }, 1000);
+
+    if (cancelBtn) {
+      cancelBtn.addEventListener("click", () => {
+        stopped = true;
+        clearInterval(timer);
+        if (progressEl) progressEl.style.width = "0%";
+        if (statusEl) statusEl.textContent = "Автопереход отменён.";
+        cancelBtn.textContent = "Переход отменён";
+        cancelBtn.disabled = true;
+      });
+    }
+  })();
+</script>
 {% endblock %}

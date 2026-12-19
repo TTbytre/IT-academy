@@ -1,22 +1,132 @@
 {% extends "academy/base.html" %}
 {% block title %}{{ title }} — IT-Академия{% endblock %}
 
+{% block extra_head %}
+<style>
+  .image-preview-box {
+    max-height: 220px;
+    object-fit: cover;
+    border-radius: 0.75rem;
+  }
+</style>
+{% endblock %}
+
 {% block content %}
   <div class="row justify-content-center">
     <div class="col-lg-7">
-      <div class="card shadow-sm">
+      <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+          <h1 class="h4 fw-bold mb-0">{{ title }}</h1>
+          <a href="{% url 'course_list' %}" class="btn-close" aria-label="Закрыть"></a>
+        </div>
+
         <div class="card-body p-4">
-          <h1 class="h4 fw-bold mb-3">{{ title }}</h1>
-          <form method="post" enctype="multipart/form-data">
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger small" role="alert">
+              {{ form.non_field_errors }}
+            </div>
+          {% endif %}
+
+          <form method="post" enctype="multipart/form-data" novalidate id="academyForm">
             {% csrf_token %}
-            {{ form.as_p }}
-            <div class="d-flex gap-2 mt-3">
-              <button type="submit" class="btn btn-success">Сохранить</button>
-              <a href="{% url 'course_list' %}" class="btn btn-outline-secondary">Отмена</a>
+
+            {% for field in form %}
+              <div class="mb-3">
+                {% if field.field.widget.input_type == "checkbox" %}
+                  <div class="form-check">
+                    {{ field }}
+                    <label for="{{ field.id_for_label }}" class="form-check-label fw-semibold">
+                      {{ field.label }}
+                      {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+                    </label>
+                  </div>
+                {% else %}
+                  <label for="{{ field.id_for_label }}" class="form-label fw-semibold">
+                    {{ field.label }}
+                    {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+                  </label>
+                  {{ field }}
+
+                  {% if field.field.widget.input_type == "file" %}
+                    <div class="mt-2 d-none" id="filePreviewWrapper">
+                      <img id="filePreviewImg" src="" alt="Предпросмотр файла" class="img-thumbnail image-preview-box">
+                    </div>
+                  {% endif %}
+                {% endif %}
+
+                {% if field.help_text %}
+                  <div class="form-text">{{ field.help_text|safe }}</div>
+                {% endif %}
+
+                {% if field.errors %}
+                  <div class="invalid-feedback d-block">
+                    {% for error in field.errors %}
+                      <div>{{ error }}</div>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+            {% endfor %}
+
+            <div class="d-flex flex-wrap gap-2 mt-4 pt-2 border-top">
+              <button type="submit" class="btn btn-success px-4 fw-semibold" id="submitBtn">
+                Сохранить
+              </button>
+              <a href="{% url 'course_list' %}" class="btn btn-outline-secondary px-4">
+                Отмена
+              </a>
             </div>
           </form>
         </div>
       </div>
     </div>
   </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const form = document.getElementById("academyForm");
+    const submitBtn = document.getElementById("submitBtn");
+    if (!form) return;
+
+    form.querySelectorAll("input, select, textarea").forEach((el) => {
+      if (el.type === "checkbox" || el.type === "radio") {
+        el.classList.add("form-check-input");
+      } else if (el.tagName === "SELECT") {
+        el.classList.add("form-select");
+      } else {
+        el.classList.add("form-control");
+      }
+    });
+
+    const fileInput = form.querySelector('input[type="file"]');
+    const previewWrapper = document.getElementById("filePreviewWrapper");
+    const previewImg = document.getElementById("filePreviewImg");
+
+    if (fileInput && previewWrapper && previewImg) {
+      fileInput.addEventListener("change", () => {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file || !file.type.startsWith("image/")) {
+          previewWrapper.classList.add("d-none");
+          previewImg.removeAttribute("src");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          previewImg.src = e.target.result;
+          previewWrapper.classList.remove("d-none");
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    form.addEventListener("submit", () => {
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Сохранение...";
+      }
+    });
+  })();
+</script>
 {% endblock %}
